@@ -1,3 +1,5 @@
+require("dotenv").config();
+
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
@@ -5,10 +7,31 @@ const path = require("path");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+function requireEnv(name) {
+  const value = process.env[name];
+  if (!value || value.trim() === "") {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+  return value.trim();
+}
+
+function buildUserId(fullName, dob) {
+  if (!/^\d{8}$/.test(dob)) {
+    throw new Error("DOB_DDMMYYYY must be exactly 8 digits in DDMMYYYY format");
+  }
+
+  const normalizedName = fullName.toLowerCase().replace(/[^a-z]/g, "");
+  if (!normalizedName) {
+    throw new Error("FULL_NAME must include alphabetic characters");
+  }
+
+  return `${normalizedName}_${dob}`;
+}
+
 const USER_DETAILS = {
-  user_id: "parigupta_04052003",
-  email_id: "as6333@srmist.edu.in",
-  college_roll_number: "RA231102701073"
+  user_id: buildUserId(requireEnv("FULL_NAME"), requireEnv("DOB_DDMMYYYY")),
+  email_id: requireEnv("EMAIL_ID"),
+  college_roll_number: requireEnv("COLLEGE_ROLL_NUMBER")
 };
 
 app.use(cors());
@@ -180,8 +203,8 @@ function processHierarchy(data) {
       total_cycles += 1;
       hierarchies.push({
         root,
-        has_cycle: true,
-        tree: {}
+        tree: {},
+        has_cycle: true
       });
       continue;
     }
